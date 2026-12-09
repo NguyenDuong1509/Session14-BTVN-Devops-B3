@@ -1,0 +1,49 @@
+================================================================================
+SESSION 14 - BÀI TẬP 3: IMPORT DASHBOARD TEMPLATE (JVM MICROMETER ID 4701)
+================================================================================
+
+1. THAO TÁC IMPORT DASHBOARD ID 4701 TRÊN GRAFANA UI
+--------------------------------------------------------------------------------
+# Bước 1: Truy cập Grafana Web UI: http://localhost:3000 (admin/admin)
+# Bước 2: Mở Menu bên trái (☰) -> Dashboards -> Nhấn nút "New" (góc phải) -> "Import"
+# Bước 3: Tại ô "Import via grafana.com", nhập ID: 4701 -> Nhấn nút "Load"
+# Bước 4: Grafana tự động tải template "JVM (Micrometer)" từ Grafana Labs
+# Bước 5: Ở mục "Prometheus" (bên dưới), chọn Data Source là "Prometheus"
+# Bước 6: Nhấn nút "Import" -> Hoàn tất cài đặt toàn bộ biểu đồ JVM trong 10 giây!
+
+2. KIỂM TRA LỖI "No data" DO THIẾU TAG 'application'
+--------------------------------------------------------------------------------
+# Trước khi sửa (application.missing-tag.yml):
+curl -s http://localhost:8080/actuator/prometheus | grep "jvm_memory_used_bytes" | head -n 2
+# Output lỗi (KHÔNG có label application="..."):
+# jvm_memory_used_bytes{area="heap",id="G1 Eden Space",} 5.24288e+07
+
+# Sau khi sửa (thêm management.metrics.tags.application: ${spring.application.name}):
+curl -s http://localhost:8080/actuator/prometheus | grep "jvm_memory_used_bytes" | head -n 2
+# Output chuẩn (ĐÃ CÓ label application="ecommerce-api"):
+# jvm_memory_used_bytes{application="ecommerce-api",area="heap",id="G1 Eden Space",} 5.24288e+07
+
+3. KIỂM TRA BIẾN $application TRÊN PROMETHEUS API
+--------------------------------------------------------------------------------
+# Câu query mà Dashboard 4701 dùng để điền dropdown biến $application:
+curl -sG --data-urlencode 'match[]=jvm_memory_used_bytes' \
+  http://localhost:9090/api/v1/label/application/values | jq .
+# Output mong đợi:
+# {
+#   "status": "success",
+#   "data": [ "ecommerce-api" ]
+# }
+
+4. TRUY VẤN 3 THÔNG SỐ JVM QUAN TRỌNG NHẤT
+--------------------------------------------------------------------------------
+# 1. Heap Memory Used:
+curl -sG --data-urlencode 'query=sum(jvm_memory_used_bytes{application="ecommerce-api",area="heap"})' \
+  http://localhost:9090/api/v1/query | jq .
+
+# 2. Garbage Collection Pause Duration (giây/s):
+curl -sG --data-urlencode 'query=rate(jvm_gc_pause_seconds_sum{application="ecommerce-api"}[1m])' \
+  http://localhost:9090/api/v1/query | jq .
+
+# 3. Live Threads Count:
+curl -sG --data-urlencode 'query=jvm_threads_live_threads{application="ecommerce-api"}' \
+  http://localhost:9090/api/v1/query | jq .

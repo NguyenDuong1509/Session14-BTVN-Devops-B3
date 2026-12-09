@@ -1,0 +1,28 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: ecommerce-api
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, info, prometheus
+      base-path: /actuator
+  endpoint:
+    prometheus:
+      enabled: true
+  # =========================================================================
+  # FIX LỖI "No data" TRÊN GRAFANA DASHBOARD ID 4701 (JVM MICROMETER)
+  # Dashboard 4701 lọc toàn bộ biểu đồ theo biến $application:
+  #   label_values(jvm_memory_used_bytes, application)
+  # Do đó BẮT BUỘC phải gắn tag 'application' vào mọi metric xuất ra!
+  # =========================================================================
+  metrics:
+    tags:
+      application: ${spring.application.name}
+    export:
+      prometheus:
+        enabled: true

@@ -1,0 +1,19 @@
+# CẤU HÌNH GÂY LỖI "No data" TRÊN GRAFANA DASHBOARD 4701
+server:
+  port: 8080
+
+spring:
+  application:
+    name: ecommerce-api
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, info, prometheus
+  # THIẾU MỤC NÀY:
+  # metrics:
+  #   tags:
+  #     application: ${spring.application.name}
+  # => Kết quả: Metric xuất ra KHÔNG có label application="..."
+  # => Biến $application trên đầu Dashboard 4701 bị rỗng -> Toàn bộ biểu đồ báo "No data"!

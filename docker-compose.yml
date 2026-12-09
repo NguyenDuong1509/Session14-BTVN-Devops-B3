@@ -1,0 +1,41 @@
+version: '3.8'
+
+services:
+  ecommerce-api:
+    image: my-ecommerce-api:latest
+    container_name: ecommerce-api-service
+    restart: unless-stopped
+    expose:
+      - "8080"
+    volumes:
+      - ./spring-boot-config/application.yml:/app/config/application.yml:ro
+
+  prometheus:
+    image: prom/prometheus:v2.48.0
+    container_name: prometheus-server
+    restart: unless-stopped
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    depends_on:
+      - ecommerce-api
+
+  grafana:
+    image: grafana/grafana:10.3.3
+    container_name: grafana-dashboard
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+    volumes:
+      - grafana_data:/var/lib/grafana
+    depends_on:
+      - prometheus
+
+volumes:
+  prometheus_data:
+  grafana_data:
